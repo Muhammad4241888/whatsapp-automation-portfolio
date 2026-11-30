@@ -1,0 +1,20 @@
+﻿# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+google-key.json
+
+# Runtime databases
+*.db
+*.db-wal
+*.db-shm
+
+# Customer and business data
+exports/
+orders-backup.jsonl
+
+# Backups and generated files
+backups/

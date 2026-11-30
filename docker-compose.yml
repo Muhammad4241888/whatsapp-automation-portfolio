@@ -1,0 +1,70 @@
+# docker-compose.yml
+# Describes how to run the bot (and, if you want it, the HTTPS front door).
+#
+# Start the bot:                   docker compose up -d --build
+# Start the bot + HTTPS (Caddy):   docker compose --profile https up -d --build
+# See the logs:                    docker compose logs -f bot
+# Stop everything:                 docker compose down      (your data is kept)
+
+services:
+  bot:
+    build: .
+    restart: unless-stopped            # starts again after a crash or a server reboot
+
+    # All the settings come from your .env file (it stays on the server, outside the box)
+    env_file: .env
+    environment:
+      DB_PATH: /data/bot.db
+      ORDERS_BACKUP_PATH: /data/orders-backup.jsonl
+      PORT: "3000"
+
+    volumes:
+      - bot-data:/data                               # the bot's memory, kept safe
+      - ./google-key.json:/app/google-key.json:ro    # the Google key (read-only).
+      # The file MUST exist on the server before you start. If it does not, Docker
+      # creates an empty FOLDER with that name and the bot cannot start.
+
+    # Only the server itself can reach the bot directly (127.0.0.1).
+    # The outside world reaches it through Caddy or a tunnel, which add HTTPS.
+    # (With several clients on one server, give each one its own HOST_PORT in .env.)
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+
+    # Docker checks the bot's /health page and reports "healthy" or "unhealthy"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    # Keep the logs from growing forever
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # The HTTPS front door. It gets a free certificate by itself. Only started with
+  # "--profile https", and it needs DOMAIN in your .env (for example danishshop.duckdns.org).
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    container_name: shop-caddy
+    restart: unless-stopped
+    depends_on:
+      - bot
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  bot-data:
+  caddy-data:
+  caddy-config:

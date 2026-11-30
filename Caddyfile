@@ -1,0 +1,6 @@
+# Caddyfile
+# Tells Caddy: answer on your address with HTTPS, and pass everything to the bot.
+# {$DOMAIN} is filled in from DOMAIN in your .env file.
+{$DOMAIN} {
+    reverse_proxy bot:3000
+}

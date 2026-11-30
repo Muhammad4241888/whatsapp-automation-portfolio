@@ -1,0 +1,19 @@
+# Things that must NEVER go into the box (secrets) or are not needed in it.
+.env
+.env.*
+!.env.example
+google-key.json
+clients/
+bot.db
+bot.db-wal
+bot.db-shm
+data/
+orders-backup.jsonl
+node_modules
+*.zip
+.git
+.gitignore
+
+# Customer data and local backups
+exports/
+backups/
